@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Slots Management</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f4f4f4;
+        }
+        h2 { margin-bottom: 15px; }
+        .card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .btn {
+            padding: 8px 12px;
+            border: none;
+            color: white;
+            background: #007bff;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .btn-danger { background: #dc3545; }
+        .btn-green { background: #28a745; }
+        .btn-warning { background: #ffc107; color: black; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th, td { border: 1px solid #ccc; padding: 8px; }
+        .badge { padding: 5px 10px; border-radius: 5px; font-size: 12px; }
+        .available { background: #28a745; color: white; }
+        .occupied { background: #dc3545; color: white; }
+        label { display: block; margin-top: 10px; margin-bottom: 5px; }
+        select, input { padding: 6px; margin-right: 10px; width: 200px; }
+    </style>
+</head>
+<body>
+<h2>Parking Slots Management</h2>
+
+<!-- SLOTS LIST -->
+<div class="card">
+    <h3>All Slots</h3>
+    <button class="btn" onclick="loadSlots()">Refresh</button>
+    <table id="slotsTable">
+        <tr>
+            <th>ID</th>
+            <th>Slot Number</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </table>
+</div>
+
+<!-- ADD SLOT -->
+<div class="card">
+    <h3>Add New Slot</h3>
+    <input type="number" id="slotNumber" placeholder="Slot Number">
+    <button class="btn-green btn" onclick="addSlot()">Add Slot</button>
+</div>
+
+<!-- PARK VEHICLE -->
+<div class="card">
+    <h3>Park Vehicle</h3>
+    <label>Vehicle:</label>
+    <select id="parkVehicleDropdown"></select>
+    <label>Available Slot:</label>
+    <select id="availableSlotsDropdown"></select>
+    <button class="btn-green btn" onclick="parkVehicle()">Park</button>
+</div>
+
+<!-- EXIT VEHICLE -->
+<div class="card">
+    <h3>Exit Vehicle</h3>
+    <label>Vehicle:</label>
+    <select id="exitVehicleDropdown"></select>
+    <button class="btn btn-warning" onclick="exitVehicle()">Exit Vehicle</button>
+</div>
+
+<!-- PARKING HISTORY -->
+<div class="card">
+    <h3>Parking History</h3>
+    <button class="btn" onclick="loadRecords()">Refresh</button>
+    <table id="recordsTable">
+        <tr>
+            <th>ID</th>
+            <th>Vehicle</th>
+            <th>Slot</th>
+            <th>Entry</th>
+            <th>Exit</th>
+            <th>Hours</th>
+            <th>Amount</th>
+        </tr>
+    </table>
+</div>
+
+<script src="slots.js"></script>
+</body>
+</html>

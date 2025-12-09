@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Payments</title>
+  <style>
+    body { font-family: Arial; padding: 20px; }
+    .box { padding: 20px; border: 1px solid #ccc; margin-bottom: 20px; }
+    select, input { padding: 8px; width: 100%; margin: 5px 0; }
+    button { padding: 10px 15px; background: black; color: white; border: none; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+  </style>
+</head>
+<body>
+
+  <h2>💳 Payments</h2>
+
+  <div class="box">
+    <h3>Make Payment</h3>
+
+    <label>Select Vehicle:</label>
+    <select id="vehicleSelect"></select>
+
+    <label>Amount (₹):</label>
+    <input type="number" id="amount" readonly>
+
+    <label>Method:</label>
+    <select id="method">
+      <option>Cash</option>
+      <option>UPI</option>
+      <option>Card</option>
+    </select>
+
+    <button id="payBtn">Submit Payment</button>
+  </div>
+
+  <h3>Payment History</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Vehicle</th>
+        <th>Owner</th>
+        <th>Slot</th>
+        <th>Amount</th>
+        <th>Method</th>
+        <th>Time</th>
+      </tr>
+    </thead>
+    <tbody id="paymentTableBody">
+    </tbody>
+  </table>
+
+  <script>
+    const baseAPI = "http://localhost:5000/api/payments";
+
+    const vehicleSelect = document.getElementById("vehicleSelect");
+    const amountInput = document.getElementById("amount");
+    const methodSelect = document.getElementById("method");
+    const payBtn = document.getElementById("payBtn");
+    const paymentTableBody = document.getElementById("paymentTableBody");
+
+    // Load active vehicles
+    async function loadActiveVehicles() {
+      try {
+        const res = await fetch(`${baseAPI}/active`);
+        const data = await res.json();
+
+        vehicleSelect.innerHTML = "";
+        if (data.length === 0) {
+          const opt = document.createElement("option");
+          opt.value = "";
+          opt.text = "No active vehicles";
+          vehicleSelect.add(opt);
+          return;
+        }
+
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.text = "-- Select Vehicle --";
+        vehicleSelect.add(placeholder);
+
+        data.forEach(v => {
+          const opt = document.createElement("option");
+          opt.value = v.record_id;
+          opt.text = `${v.vehicle_number} — Slot ${v.slot_number}`;
+          vehicleSelect.add(opt);
+        });
+
+        vehicleSelect.activeData = data;
+
+      } catch (err) {
+        console.error("Error loading vehicles:", err);
+      }
+    }
+
+    // Auto-fill amount
+    vehicleSelect.addEventListener("change", () => {
+      amountInput.value = "";
+      const recordId = vehicleSelect.value;
+      if (!recordId) return;
+
+      const record = vehicleSelect.activeData.find(r => r.record_id == recordId);
+      if (record) {
+        const ratePerHour = 50; // per hour rate
+        const entryTime = new Date(record.entry_time);
+        const totalHours = Math.ceil((new Date() - entryTime) / (1000 * 60 * 60));
+        amountInput.value = totalHours * ratePerHour;
+      }
+    });
+
+    // Make payment
+    payBtn.addEventListener("click", async () => {
+      const record_id = vehicleSelect.value;
+      const amount = amountInput.value;
+      const method = methodSelect.value;
+
+      if (!record_id || !amount) return alert("Select vehicle and fill amount");
+
+      try {
+        const res = await fetch(baseAPI, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ record_id, amount, method })
+        });
+        const data = await res.json();
+        alert(data.message);
+
+        amountInput.value = "";
+        await loadActiveVehicles();
+        await loadPayments();
+      } catch (err) {
+        console.error("Payment error:", err);
+        alert("Error processing payment");
+      }
+    });
+
+    // Load payment history
+    async function loadPayments() {
+      try {
+        const res = await fetch(baseAPI);
+        const payments = await res.json();
+
+        paymentTableBody.innerHTML = "";
+        payments.forEach(p => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${p.payment_id}</td>
+            <td>${p.vehicle_number}</td>
+            <td>${p.owner_name}</td>
+            <td>${p.slot_number}</td>
+            <td>₹${p.amount}</td>
+            <td>${p.method}</td>
+            <td>${new Date(p.payment_time).toLocaleString()}</td>
+          `;
+          paymentTableBody.appendChild(row);
+        });
+      } catch (err) {
+        console.error("Error loading payments:", err);
+      }
+    }
+
+    // Initial load
+    document.addEventListener("DOMContentLoaded", () => {
+      loadActiveVehicles();
+      loadPayments();
+    });
+  </script>
+</body>
+</html>

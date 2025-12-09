@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Vehicles Management</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        header nav a { margin-right: 10px; text-decoration: none; }
+        .active { font-weight: bold; }
+        .form-card { margin-bottom: 20px; padding: 15px; border: 1px solid #ccc; border-radius: 5px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+        #toast { 
+            position: fixed; bottom: 20px; right: 20px; 
+            padding: 10px 15px; background: #333; 
+            color: #fff; border-radius: 5px; display: none; 
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🚗 Vehicles Management</h1>
+        <nav>
+            <a href="owners.html">Owners</a>
+            <a href="vehicles.html" class="active">Vehicles</a>
+            <a href="slots.html">Slots</a>
+            <a href="payments.html">Payments</a>
+
+        </nav>
+    </header>
+
+    <div class="container">
+
+        <!-- ----------- Vehicle Management Section ----------- -->
+        <h2>Add New Vehicle</h2>
+        <form id="vehicleForm" class="form-card">
+            <div class="form-group">
+                <label>Owner</label>
+                <select id="owner_id" required>
+                    <option value="">-- Select Owner --</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Vehicle Number</label>
+                <input type="text" id="vehicle_number" required>
+            </div>
+
+            <div class="form-group">
+                <label>Vehicle Type</label>
+                <select id="vehicle_type" required>
+                    <option value="Car">Car</option>
+                    <option value="Bike">Bike</option>
+                    <option value="Van">Van</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn-add">➕ Add Vehicle</button>
+        </form>
+
+        <h2>Vehicle List</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Owner</th>
+                    <th>Number</th>
+                    <th>Type</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="vehiclesList"></tbody>
+        </table>
+
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+    // ---------------- URLs ----------------
+    const API_BASE = "http://localhost:5000/api/vehicles";
+    const ownersAPI = "http://localhost:5000/api/owners";
+
+    // ---------- Vehicle Management ----------
+    const vehicleForm = document.getElementById('vehicleForm');
+    const ownerSelect = document.getElementById('owner_id');
+    const vehicleNumberInput = document.getElementById('vehicle_number');
+    const vehicleTypeSelect = document.getElementById('vehicle_type');
+    const vehiclesList = document.getElementById('vehiclesList');
+    const toast = document.getElementById('toast');
+
+    function showToast(msg) {
+        toast.textContent = msg;
+        toast.style.display = 'block';
+        setTimeout(() => toast.style.display = 'none', 3000);
+    }
+
+    async function loadOwners() {
+        try {
+            const res = await fetch(ownersAPI);
+            if (!res.ok) throw new Error('Failed to fetch owners');
+            const owners = await res.json();
+
+            ownerSelect.innerHTML = '<option value="">-- Select Owner --</option>';
+            owners.forEach(o => {
+                const opt = document.createElement('option');
+                opt.value = o.owner_id;
+                opt.textContent = o.name;
+                ownerSelect.appendChild(opt);
+            });
+        } catch (err) {
+            console.error(err);
+            showToast('🚨 Error loading owners');
+        }
+    }
+
+    async function loadVehicles() {
+        try {
+            const res = await fetch(API_BASE);
+            if (!res.ok) throw new Error('Failed to fetch vehicles');
+            const vehicles = await res.json();
+
+            vehiclesList.innerHTML = '';
+            vehicles.forEach(v => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${v.vehicle_id}</td>
+                    <td>${v.owner_name}</td>
+                    <td>${v.vehicle_number}</td>
+                    <td>${v.vehicle_type}</td>
+                    <td>
+                        <button onclick="deleteVehicle(${v.vehicle_id})">🗑️ Delete</button>
+                    </td>
+                `;
+                vehiclesList.appendChild(tr);
+            });
+
+        } catch (err) {
+            console.error(err);
+            showToast('🚨 Error loading vehicles');
+        }
+    }
+
+    vehicleForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const owner_id = ownerSelect.value;
+        const vehicle_number = vehicleNumberInput.value.trim();
+        const vehicle_type = vehicleTypeSelect.value;
+
+        if (!owner_id || !vehicle_number) {
+            showToast("Please fill all fields!");
+            return;
+        }
+
+        try {
+            const res = await fetch(API_BASE, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ owner_id, vehicle_number, type: vehicle_type })
+            });
+
+            const data = await res.json();
+            if (res.ok) {
+                showToast(data.message);
+                vehicleForm.reset();
+                loadVehicles();
+            } else {
+                showToast(data.message || data.error);
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('🚨 Error adding vehicle');
+        }
+    });
+
+    async function deleteVehicle(id) {
+        if (!confirm("Delete this vehicle?")) return;
+
+        try {
+            const res = await fetch(`${API_BASE}/${id}`, { method: "DELETE" });
+            const data = await res.json();
+
+            if (res.ok) showToast(data.message);
+            else showToast(data.message || data.error);
+
+            loadVehicles();
+        } catch (err) {
+            console.error(err);
+            showToast('🚨 Error deleting vehicle');
+        }
+    }
+
+    // ---------- Initial Load ----------
+    loadOwners();
+    loadVehicles();
+
+    </script>
+
+</body>
+</html>
